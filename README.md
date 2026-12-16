@@ -19,8 +19,7 @@ Parse · Resolve · Simulate · Audit · Map · Remediate — pam.d · pwquality
 
 ---
 
-> ⚠️ **AUTHORISED USE ONLY.** Strictly read-only — OPamAudit never edits PAM
-> config. Audit only systems you own or are authorised to assess.
+> ⚠️ **AUTHORISED USE ONLY** — Strictly read-only — OPamAudit never edits PAM config. Audit only systems you own or are authorised to assess. Unauthorised use is illegal.
 
 ## 📌 Overview
 
@@ -57,6 +56,12 @@ produces CI-friendly SARIF with CWE/ATT&CK/CIS/NIST context.
 - Collected-tree (`--root`) mode and per-`--service` selection
 - Export **TXT / MD / JSON / CSV / SARIF**; `--fail-on` / `--min-severity` CI gates
 - `--demo` self-test; interactive menu TUI and a non-interactive CLI
+
+## ⚙️ Requirements
+
+- **Linux**
+- Prebuilt binary: nothing else needed
+- From source: Python 3.8+, standard library only
 
 ## 📥 Install
 
