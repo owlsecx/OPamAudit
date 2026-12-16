@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OPamAudit
+GenericName=Linux PAM Auditor
+Comment=Offline Linux PAM auditor — parse/resolve/simulate pam.d stacks, pwquality/faillock/login.defs; CWE/ATT&CK/CIS/NIST, SARIF
+Exec=x-terminal-emulator -e bash -c "OPamAudit; echo; read -n1 -r -p 'Press any key to close...'"
+Icon=/usr/share/icons/Owl.png
+Terminal=false
+Categories=Security;System;
+Keywords=OPamAudit;owlsec;pam;pwquality;faillock;login.defs;audit;sarif;
+StartupNotify=true

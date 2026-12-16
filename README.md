@@ -1,91 +1,98 @@
-# 🦉 OPamAudit
+<h1 align="center">🦉 OPamAudit</h1>
+
+<p align="center"><b>Offline Linux PAM Auditor</b><br/>
+Parse · Resolve · Simulate · Audit · Map · Remediate — pam.d · pwquality · faillock · login.defs · SARIF</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0c10?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Category-OCore-blue?style=flat-square"/>
-  <img src="https://img.shields.io/badge/License-Source_by_2027-red?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Part%20of-OwlSec%20Toolkit-7b5ea7?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Version-1.0.0-cyan?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-Audit-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
-> **OPamAudit** — Offline Linux PAM Auditor
+<p align="center">
+  <a href="https://github.com/owlsecx/OPamAudit/releases/tag/v1.0"><b>⬇️ Download v1.0</b></a> ·
+  <a href="https://owlsec.org"><b>owlsec.org</b></a>
+</p>
 
 ---
 
-> ⚠️ **AUTHORISED USE ONLY** — Use only on systems you own or have explicit written permission to test. Unauthorised use is illegal.
-
----
+> ⚠️ **AUTHORISED USE ONLY.** Strictly read-only — OPamAudit never edits PAM
+> config. Audit only systems you own or are authorised to assess.
 
 ## 📌 Overview
 
-OPamAudit is an offline, read-only Linux PAM configuration auditor. It parses pam.d/pam.conf stacks, resolves includes, simulates fail-open auth bypass, and audits companion files (pwquality, faillock, login.defs, sssd, ldap). Findings map to CIS Linux and NIST SP 800-53 with CWE/MITRE mapping and multi-format export.
+> 🔓 Fully open source (GNU GPL-3.0) · standard library only — no dependencies.
 
----
+OPamAudit is an **offline, read-only** security auditor for Linux **PAM**. It
+parses the `/etc/pam.d` stacks with a proper **include resolver** and a **PAM
+state-machine simulator** that mirrors how `pam` evaluates
+`auth` / `account` / `password` / `session` with `sufficient` / `required` /
+`requisite` / jumps, then audits them alongside companion configs
+**pwquality.conf**, **faillock.conf** and **login.defs**, plus the **filesystem**
+(module and helper permissions and presence). Findings map to **CWE / MITRE
+ATT&CK / CIS / NIST SP 800-53**, are scored and graded **A+…F** with remediation,
+and export to **TXT / MD / JSON / CSV / SARIF 2.1.0**. It supports collected-tree
+(`--root`) mode and per-service selection.
+
+## 💭 Why I built this
+
+PAM is the gate every login goes through, and its stacks are notoriously subtle:
+a `nullok` in the wrong place, a `sufficient pam_unix` that short-circuits a later
+`required`, a missing `faillock`, or a weak `pwquality` minlen can quietly undo
+your whole auth policy — and `include`/`substack` directives make it hard to see
+the effective order. I wanted one dependency-free, read-only tool that resolves
+the includes, *simulates* the control flow, checks the companion files, and
+produces CI-friendly SARIF with CWE/ATT&CK/CIS/NIST context.
 
 ## ✨ Features
 
-- Tolerant pam.d / pam.conf parser with continuations, optional types, bracketed controls, and include/substack resolution
-- PAM state-machine simulator proving fail-open / authentication-bypass stacks
-- 65+ rules: nullok, pam_permit/deny placement, weak hashing, faillock/tally2, pwquality/cracklib, pwhistory, pam_env, pam_exec
-- Companion parsers for login.defs, pwquality.conf, faillock.conf, pwhistory, securetty, sssd, nslcd, ldap.conf
-- Offline `--root` mode for collected filesystem trees; CIS & NIST mapping per finding
-- Score/grade, TXT/MD/JSON/CSV/SARIF export, `--demo` self-test, and CI fail-on gates
+- `/etc/pam.d` parser with **include/substack resolver** and a **state-machine simulator**
+- Companion configs — **pwquality.conf**, **faillock.conf**, **login.defs**
+- Filesystem analysers — module/helper **permissions** and **presence**
+- Rule catalogue mapped to **CWE / MITRE ATT&CK / CIS / NIST SP 800-53**
+- Weighted **A+…F** score with **remediation** guidance
+- Collected-tree (`--root`) mode and per-`--service` selection
+- Export **TXT / MD / JSON / CSV / SARIF**; `--fail-on` / `--min-severity` CI gates
+- `--demo` self-test; interactive menu TUI and a non-interactive CLI
 
----
+## 📥 Install
 
-## ⚙️ Requirements
-
-- **Linux**
-- **No Python installation needed** — runs as a standalone executable
-
----
+```bash
+git clone https://github.com/owlsecx/OPamAudit.git
+cd OPamAudit
+pip install .        # stdlib only, no dependencies
+# or: python3 -m opamaudit
+```
 
 ## 🚀 Usage
 
 ```bash
-./OPamAudit --scan
-./OPamAudit --root ./fs --service sshd --simulate sshd --json -o pam.json
-./OPamAudit --demo --fail-on high
-./OPamAudit --help
+OPamAudit                                       # interactive menu
+OPamAudit --scan                                # audit the live system (read-only)
+OPamAudit --root /cases/host01 --scan           # audit a collected tree
+OPamAudit --service sshd --service su           # selected services only
+OPamAudit --scan --sarif -o opamaudit.sarif --fail-on high
+OPamAudit --list-rules --format md
+OPamAudit --explain DEF-001
+OPamAudit --demo                                # self-test
 ```
 
----
+## 🗂️ Project layout
+
+A Python package (`opamaudit/`): `identity_constants`, `colour_design_system`,
+`ui_primitives`, `config`, `severity_model`, `rule_catalogue`, `finding_model`,
+`pam_parser`, `tree_model`, `simulator`, `companion_parsers`, `audit_context`,
+the analysers (`analysers_pam`, `analysers_companion`, `analysers_fs`),
+`orchestration`, `rendering`, `exports`, `save_clipboard`, `demo_selftest`,
+`interactive_modules`, `cli_non_interactive` and `entry_point`.
 
 ## 📦 Part of OwlSec Toolkit
 
-This tool is part of the **OwlSec** suite — a collection of 275+ security and privacy tools.
-
-🔗 [owlsec.org](https://owlsec.org)
-
----
+275+ original security and privacy tools — [owlsec.org](https://owlsec.org).
 
 ## ©️ License
 
-© 2026 Owlsec LLC. All rights reserved — source will be published by 1 January 2027.
-
-*Tools are distributed as pre-built executables until their source is published, by 1 January 2027 at the latest.*
-
----
-
-## 🔍 Verification & Transparency
-
-This tool is a pre-built executable until its source is published. These files let you see exactly what is inside it,
-without the source:
-
-- [`SBOM.cdx.json`](SBOM.cdx.json) — CycloneDX inventory: SHA-256 of this
-  binary, bundled CPython version, and every bundled library with its exact
-  version and license. Feed it to Grype, Trivy or Dependency-Track to audit
-  our dependencies for CVEs yourself.
-- [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) — the full license text
-  of every third-party component, extracted from this binary.
-
-**No telemetry, no analytics, no licence check-in.** This tool does not phone
-home. Verify that claim yourself:
-
-```bash
-sudo strace -f -e trace=network ./OPamAudit --help   # watch every network call
-firejail --net=none ./OPamAudit --help               # deny the network entirely
-```
-
-Release signing, GPL compliance and vulnerability reporting:
-[**TRUST.md**](https://github.com/owlsecx/owl-os/blob/main/TRUST.md)
+© 2026 Khaled.s.Haddad / Owlsec LLC — [GNU GPL-3.0](LICENSE).

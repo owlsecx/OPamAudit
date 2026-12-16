@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opamaudit"
+version = "1.0"
+description = "Offline Linux PAM Auditor — parse, resolve and simulate /etc/pam.d stacks plus pwquality.conf, faillock.conf and login.defs; audit PAM stacks, companion files and filesystem (module/helper permissions & presence), mapped to CWE / MITRE ATT&CK / CIS / NIST SP 800-53, scored A+…F with remediation and TXT/MD/JSON/CSV/SARIF export"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "GPL-3.0" }
+authors = [{ name = "khaled.s.haddad" }]
+keywords = ["pam", "pam.d", "pwquality", "faillock", "login.defs", "audit", "security", "sarif", "owlsec"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Topic :: System :: Systems Administration :: Authentication/Directory",
+]
+
+[project.urls]
+Homepage = "https://owlsec.org"
+
+[project.scripts]
+OPamAudit = "opamaudit.entry_point:main"
+
+[tool.setuptools]
+packages = ["opamaudit"]
