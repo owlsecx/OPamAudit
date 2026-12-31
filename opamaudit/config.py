@@ -16,6 +16,7 @@ _APP_DIR     = Path.home() / "OPamAudit"
 _CONFIG_FILE = _APP_DIR / "config.json"
 
 _DEFAULT_CONFIG: Dict[str, Any] = {
+    "accept_file":      "",
     "root":              "/",
     "min_severity":      "info",
     "min_password_len":  14,

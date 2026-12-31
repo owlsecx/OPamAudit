@@ -169,7 +169,13 @@ def check_stack_rules(a: Audit, svc: str, res: Resolved) -> None:
         if auth:
             r = simulate_stack(auth, "auth")
             sim["auth"] = r
-            if r == "PASS" and base not in ("other",):
+            greeter = base.endswith("-greeter") or base in ("gdm-launch-environment", "sddm-greeter")
+            if r == "PASS" and (greeter or base.endswith("-autologin")):
+                a.add("PAM-004", svc, auth[0].file, auth[0].lineno, severity="info",
+                      evidence="auth: " + " | ".join(x.module for x in auth)[:200],
+                      detail=("The greeter of a display manager runs under its own account, no user signs in with it."
+                              if greeter else "Used only when automatic login is switched on in the display manager."))
+            elif r == "PASS" and base not in ("other",):
                 first = auth[0]
                 a.add(  "PAM-004", svc, first.file, first.lineno,
                         evidence="auth: " + " | ".join(x.module + "(" + x.control_str() + ")" for x in auth)[:300])

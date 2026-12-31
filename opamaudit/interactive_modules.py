@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from .save_clipboard import offer_save
+from .compare import DIFF_FORMATS, compare_reports, read_report, render_diff
+from .accepted import load_accepted
+from .accepted import apply_accepted
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import re
@@ -33,6 +37,9 @@ def _ask_root() -> Optional[str]:
     if not p.is_dir():
         err(f"Not a directory: {p}")
         return None
+    if not any((p / x).exists() for x in ("etc/pam.d", "etc/pam.conf", "etc/login.defs", "etc/security")):
+        err("Not graded: no PAM configuration under this root.")
+        return None
     if not (p / "etc/pam.d").is_dir() and not (p / "etc/pam.conf").is_file():
         warn("No etc/pam.d or etc/pam.conf under this root — companion files only.")
     return str(p)
@@ -45,10 +52,20 @@ def _progress(i: int, n: int, label: str) -> None:
     if i >= n:
         sys.stdout.write("\r" + " " * 80 + "\r")
 
+def _without_accepted(rep: Dict[str, Any]) -> Dict[str, Any]:
+    """Leave out what the list of the settings accepts."""
+    if CONFIG.get("accept_file"):
+        try:
+            rep = apply_accepted(rep, load_accepted(CONFIG["accept_file"]))
+        except (OSError, ValueError) as e:
+            err("Accepted list not used: " + str(e))
+    return rep
+
+
 def _do_audit(root: str, services: Optional[List[str]] = None,
               parts: Optional[List[str]] = None) -> Dict[str, Any]:
     info(f"Auditing {root} (read-only) ...")
-    rep = run_audit(root, services, parts, progress=_progress)
+    rep = _without_accepted(run_audit(root, services, parts, progress=_progress))
     _LAST["report"] = rep
     return rep
 
@@ -146,6 +163,23 @@ def module_demo() -> None:
     if rc:
         err(f"Exit code would be {rc}.")
 
+def module_compare() -> None:
+    print_header("Compare two reports")
+    info("Two JSON reports of OPamAudit; a line that only moved is no difference.")
+    old = ask("Older report")
+    new = ask("Newer report") if old else ""
+    if not new:
+        err("No path entered.")
+        return
+    try:
+        diff = compare_reports(read_report(old), read_report(new))
+    except (OSError, ValueError) as e:
+        err(str(e))
+        return
+    render_diff(diff)
+    offer_save(DIFF_FORMATS["html"](diff), "opamaudit-comparison.html")
+
+
 def module_settings() -> None:
     print_header("Settings")
     keys = list(_DEFAULT_CONFIG)
@@ -214,8 +248,9 @@ _MENU_ITEMS = [
     ("7",  C.CYAN,    "login.defs",          "hashing, ageing, umask"),
     ("8",  C.MAGENTA, "Directory Services",  "pam_ldap / nslcd / sssd TLS"),
     ("9",  C.MAGENTA, "Rule Catalogue",      "CWE / MITRE / CIS / NIST mapping"),
-    ("10", C.MAGENTA, "Export Last Report",  "TXT / MD / JSON / CSV / SARIF"),
+    ("10", C.MAGENTA, "Export Last Report",  "TXT / MD / JSON / CSV / SARIF / HTML"),
     ("11", C.BLUE,    "Self-Test Demo",      "synthetic vulnerable tree"),
+    ("C",  C.CYAN,    "Compare Reports",     "what is new, what was resolved"),
     ("S",  C.YELLOW,  "Settings",            "root, thresholds, severity ..."),
     ("A",  C.YELLOW,  "About",               "version & methodology"),
     ("X",  C.RED,     "Exit",                ""),
@@ -233,6 +268,7 @@ _DISPATCH = {
     "9":  module_rules,
     "10": module_export,
     "11": module_demo,
+    "C":  module_compare,
     "S":  module_settings,
     "A":  module_about,
 }

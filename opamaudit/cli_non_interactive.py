@@ -1,5 +1,13 @@
 from __future__ import annotations
 
+from .compare import show_diff
+from .compare import read_report
+from .compare import compare_reports
+from .accepted import apply_accepted
+from .accepted import load_accepted
+from .colour_design_system import _strip_ansi
+import io
+import contextlib
 from pathlib import Path
 from typing import List, Optional
 import argparse
@@ -32,6 +40,8 @@ _EPILOG = """examples:
   OPamAudit --scan --format sarif -o pam.sarif   SARIF for code-scanning dashboards
   OPamAudit --scan --min-severity medium --fail-on high   CI gate (exit 2)
   OPamAudit --list-rules | --rule-info PAM-004
+  OPamAudit --scan -o report.html --accept accepted.json
+  OPamAudit --scan --baseline old.json    what is new, what was resolved
   OPamAudit --demo                               self-test (exit 3 on missed detection)
 
 exit codes: 0 ok · 1 error · 2 --fail-on threshold reached · 3 self-test failure
@@ -71,6 +81,10 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--json", action="store_true", help="shortcut for --format json")
     parser.add_argument("-o", "--output", metavar="FILE", help="write report to FILE")
     parser.add_argument("--no-sim", action="store_true", help="disable the stack simulator")
+    parser.add_argument("--accept", metavar="FILE", help="JSON list of accepted findings (see the README)")
+    parser.add_argument("--baseline", metavar="OLD.json",
+                        help="audit, then show what is new and what was resolved since a saved report")
+    parser.add_argument("--compare", nargs=2, metavar=("OLD.json", "NEW.json"), help="compare two saved reports")
     parser.add_argument("--no-modules", action="store_true", help="skip module presence checks")
     parser.add_argument("--no-perms", action="store_true", help="skip permission checks")
     parser.add_argument("--show-pass", action="store_true", help="list passed checks")
@@ -85,13 +99,27 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
 
     if args.no_color:
         set_no_color(True)
+    by_name = Path(args.output).suffix.lower().lstrip(".") if args.output else ""
+    fmt = ("json" if args.json else args.format) or (by_name if by_name in EXPORTERS else "txt")
+    if args.compare:
+        try:
+            diff = compare_reports(*(read_report(p) for p in args.compare))
+        except (OSError, ValueError) as e:
+            print(f"[ERROR] {e}", file=sys.stderr)
+            return 1
+        return show_diff(diff, fmt, args.output, normalize_sev(args.fail_on, "high") if args.fail_on else "none", _emit)
     if args.list_rules:
         render_rules()
         return 0
     if args.rule_info:
         return 0 if render_rule_info(args.rule_info) else 1
     if args.demo:
-        return run_demo(True)
+        if not args.output:
+            return run_demo(True)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = run_demo(True)
+        return _emit(_strip_ansi(buf.getvalue()), args.output) or rc
 
     root = args.root or CONFIG.get("root", "/")
     rp = Path(root).expanduser()
@@ -99,6 +127,10 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
         print(f"[ERROR] root is not a directory: {rp}", file=sys.stderr)
         return 1
     tree = PamTree(str(rp))
+    if not (tree.pamd.is_dir() or (rp / "etc" / "pam.conf").is_file() or (rp / "etc" / "login.defs").is_file()
+            or (rp / "etc" / "security").is_dir()):
+        print(f"[ERROR] not graded: no PAM configuration under {rp}", file=sys.stderr)
+        return 1
 
     if args.stack or args.simulate:
         name = args.stack or args.simulate
@@ -132,10 +164,29 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
         parts = only
     elif args.service and not args.scan:
         parts = ["pam", "modules"] + only
-    fmt = "json" if args.json else (args.format or "txt")
     interactive_out = fmt == "txt" and not args.output and sys.stdout.isatty()
     prog = _progress if interactive_out else None
+    accepted = []
+    if args.accept or CONFIG.get("accept_file"):
+        try:
+            accepted = load_accepted(args.accept or CONFIG["accept_file"])
+        except (OSError, ValueError) as e:
+            print(f"[ERROR] {e}", file=sys.stderr)
+            return 1
     rep = run_audit(str(rp), args.service, parts, cfg, progress=prog)
+    if args.service and not rep["services"]:
+        print("[ERROR] service not found: " + ", ".join(args.service), file=sys.stderr)
+        return 1
+    if accepted:
+        rep = apply_accepted(rep, accepted)
+    rep["min_severity"] = min_sev
+    if args.baseline:
+        try:
+            diff = compare_reports(read_report(args.baseline), rep)
+        except (OSError, ValueError) as e:
+            print(f"[ERROR] {e}", file=sys.stderr)
+            return 1
+        return show_diff(diff, fmt, args.output, normalize_sev(args.fail_on, "high") if args.fail_on else "none", _emit)
 
     if fmt != "txt" or args.output:
         rc = _emit(EXPORTERS[fmt][0](rep, min_sev), args.output)

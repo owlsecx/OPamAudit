@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "opamaudit"
-version = "1.0"
+version = "2.0.0"
 description = "Offline Linux PAM Auditor — parse, resolve and simulate /etc/pam.d stacks plus pwquality.conf, faillock.conf and login.defs; audit PAM stacks, companion files and filesystem (module/helper permissions & presence), mapped to CWE / MITRE ATT&CK / CIS / NIST SP 800-53, scored A+…F with remediation and TXT/MD/JSON/CSV/SARIF export"
 readme = "README.md"
 requires-python = ">=3.8"

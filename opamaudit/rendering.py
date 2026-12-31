@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .accepted import accepted_text
 from typing import Any, Dict, List, Optional, Set
 import os
 
@@ -106,6 +107,7 @@ def render_report(rep: Dict[str, Any], min_sev: str = "info", verbose: bool = Tr
         section("Top priority fixes")
         for i, f in enumerate(top, 1):
             print(f"  │ {i}. {sev_label(f['severity'])} {f['rule']} {f['title']}")
+    print(accepted_text(rep), end="")
 
 def top_actions(rep: Dict[str, Any], n: int = 5) -> List[Dict[str, Any]]:
     seen: Set[str] = set()

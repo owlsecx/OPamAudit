@@ -8,7 +8,7 @@
 # per-service selection; exports TXT/MD/JSON/CSV/SARIF. Interactive menu plus a
 # non-interactive CLI with --demo self-test and CI gates. Strictly read-only.
 
-__version__ = "1.0"
+__version__ = "2.0.0"
 __author__  = "khaled.s.haddad"
 __website__ = "owlsec.org"
 __license__ = "GPL-3.0"
